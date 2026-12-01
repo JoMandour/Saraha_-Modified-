@@ -23,19 +23,22 @@ public class Conversation {
         
     }
 
-    public String getPairKey(){ 
+    public String getPairKey(){ //getter
         return pairKey;
     }
-    public List<Message> getMessages(){ 
+    public List<Message> getMessages(){ //getter
         return messages;
     }
 
-    public void addMessage(Message message) {
+    public void addMessage(Message message) {//Setter
         messages.add(message);
     }
-    public boolean removeMessage(String messageId){
+    public boolean removeMessage(String messageId){// Setter
         return messages.removeIf(msg-> msg.messageId().equals(messageId));
     } // السهم ده for loop بس الطريقة دي اقصر بكتير , ابقوا ابحثوا عنها تعرفو اكتر
     //for (Message message){
     //......}
+
+    /* getter is to read data or to return it , while setter should do the change for it
+    all of this is done because we had done a private fields */
 }
