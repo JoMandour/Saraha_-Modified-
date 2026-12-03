@@ -1,57 +1,43 @@
-import model.Conversation;
-import model.Message;
-import model.User;
+import model.*;
+import storage.*;
 
 public class Main {
     public static void main(String[] args) {
-        // Create two users (aida and Bob)
-        User aida = new User("hid-101", "snd-aaa", "rcv-111", "عايدة نصر", "pass123");
-        User bob  = new User("hid-202", "snd-bbb", "rcv-222", "bob", "secret456");
+        try {
+            FileStorage storage = new FileStorage();
 
-        System.out.println("=== 1. PRIVACY CHECK (User.toString) ===");
-        System.out.println("Aida public profile: " + aida);
-        System.out.println("Bob public profile:  " + bob);
+            // 1. Create Store #1 and add sample data in RAM
+            DataStore store1 = new DataStore();
+            User u1 = new User("h-1", "s-1", "r-100", "youssef", "pass123");
+            User u2 = new User("h-2", "s-2", "r-200", "ahmed", "secret9");
+            store1.addUser(u1);
+            store1.addUser(u2);
 
-        // عايدة نصر logs in and opens a chat with Bob
-        System.out.println("\n=== 2. AIDA LOGS IN & SENDS MESSAGE ===");
-        System.out.println("Aida wrong password check: " + aida.checkPassword("wrong"));
-        System.out.println("Aida right password check: " + aida.checkPassword("pass123"));
+            // Include a '|' in the message text to test sanitize()
+            Message msg = new Message("m-1", "h-1", "h-2", "Hello | Team!", System.currentTimeMillis());
+            store1.getOrCreateConversation("h-1", "h-2").getMessages().add(msg);
+            store1.getSentStack("h-1").push(msg);
+            store1.getContacts("h-1").add("h-2");
+            store1.getFavoritesQueue("h-2").add(msg);
 
-        String aidaKey = Conversation.createPairKey(aida.hiddenId(), bob.hiddenId());
-        Conversation chatRoom = new Conversation(aidaKey);
+            // 2. Save everything to data/*.txt
+            storage.saveAll(store1);
+            System.out.println("Saved to disk!");
 
-        Message msg1 = new Message("m-1", aida.hiddenId(), bob.hiddenId(), "Hey Bob, guess who this is!", System.currentTimeMillis());
-        chatRoom.addMessage(msg1);
-        System.out.println("Aida sent a message. Room key: " + chatRoom.getPairKey());
+            // 3. Create a completely empty Store #2 and load from disk
+            DataStore store2 = new DataStore();
+            storage.loadAll(store2);
+            System.out.println("Loaded from disk!\n");
 
-        // Switch seats to Bob's session
-        System.out.println("\n=== 3. BOB LOGS IN, READS & REPLIES ===");
-        System.out.println("Bob login check: " + bob.checkPassword("secret456"));
+            // 4. Verify all 4 structures survived the round trip
+            System.out.println("User lookup: " + store2.findByReceiverId("r-100").username());
+            System.out.println("Convo msg:   " + store2.getOrCreateConversation("h-1", "h-2").getMessages().get(0).text());
+            System.out.println("Sent stack:  " + store2.getSentStack("h-1").peek().messageId());
+            System.out.println("Contacts:    " + store2.getContacts("h-1"));
+            System.out.println("Favorites:   " + store2.getFavoritesQueue("h-2").peek().text());
 
-        String bobKey = Conversation.createPairKey(bob.hiddenId(), aida.hiddenId());
-        System.out.println("Both users generated the exact same room key: " + aidaKey.equals(bobKey));
-
-        System.out.println("Bob reads inbox:");
-        for (Message m : chatRoom.getMessages()) {
-            System.out.println("  -> " + m);
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-
-        Message msg2 = new Message("m-2", bob.hiddenId(), aida.hiddenId(), "No idea, give me a hint!", System.currentTimeMillis());
-        chatRoom.addMessage(msg2);
-
-        // Verify full thread & test Undo
-        System.out.println("\n=== 4. FULL THREAD & UNDO TEST ===");
-        System.out.println("Messages in thread before undo: " + chatRoom.getMessages().size());
-        for (Message m : chatRoom.getMessages()) {
-            System.out.println("  -> " + m);
-        }
-
-        boolean undone = chatRoom.removeMessage("m-2");
-        boolean fakeUndo = chatRoom.removeMessage("m-999");
-        System.out.println("Bob undid his last message: " + undone);
-        System.out.println("Undo non-existent message:  " + fakeUndo);
-        System.out.println("Messages in thread after undo:  " + chatRoom.getMessages().size());
     }
-
-    // ده smoke test هيتمسح انا عملته بس اتأكد الدنيا ماشية ازاي و عملتع بال ai عشان مش هطبع كل ده
 }
