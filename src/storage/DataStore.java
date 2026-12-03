@@ -53,7 +53,7 @@ public class DataStore {
         if (!conversationsByPairKey.containsKey(key)) {
             conversationsByPairKey.put(key, new Conversation(key));
         }
-        return conversationsByPairKey.get(key);
+        return conversationsByPairKey.get(key); // we use getters in that code t avoid accedintly calling the same paprmeter and the code breaks ;))))))
     }
 
     public Collection<Conversation> getAllConversations() {
@@ -79,5 +79,6 @@ public class DataStore {
             userFavoritesQueue.put(userHiddenId, new ArrayDeque<>());
         }
         return userFavoritesQueue.get(userHiddenId);
-    }
+    }// here and in all files , the statments in if are called (at least by me) guaruds , they check whther the is there is a user have a certian key like for example 
+    // is ther is a faviorte message ? if not then use the arrayDeque explained above in the code fats and bla bla bla instead of legacy queue , thats how all those classes work نوقطة
 }
