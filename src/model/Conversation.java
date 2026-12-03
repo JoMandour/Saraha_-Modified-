@@ -9,7 +9,8 @@ public class Conversation {
 
     public Conversation (String pairKey) {
         this.pairKey = pairKey;
-        this.messages = new ArrayList<>(); // this دي معناها ال {X} الحالي عشان مياخدش قيمة تانية 
+        this.messages = new ArrayList<>(); // we use this for example to refer to the same chat room not other chat rooms if existed , and stpred in arrays to be hased 
+        // code would broke if we removed this and would give null , because pairKey have the same name of its temporary parameter
     }
 
     public static String createPairKey(String hiddenId1 , String hiddenId2){
@@ -22,18 +23,22 @@ public class Conversation {
         
     }
 
-    public String getPairKey(){ 
+    public String getPairKey(){ //getter
         return pairKey;
     }
-    public List<Message> getMessages(){ 
+    public List<Message> getMessages(){ //getter
         return messages;
     }
 
-    public void addMessage(Message message) {
+    public void addMessage(Message message) {//Setter
         messages.add(message);
     }
-    public boolean removeMessage(String messageId){
+    public boolean removeMessage(String messageId){// Setter
         return messages.removeIf(msg-> msg.messageId().equals(messageId));
     } // السهم ده for loop بس الطريقة دي اقصر بكتير , ابقوا ابحثوا عنها تعرفو اكتر
+    //for (Message message){
+    //......}
 
+    /* getter is to read data or to return it , while setter should do the change for it
+    all of this is done because we had done a private fields */
 }
