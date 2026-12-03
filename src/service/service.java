@@ -1,5 +1,5 @@
 package service;
 
-public class service {
-    hello world
+public class Service {
+    
 }
