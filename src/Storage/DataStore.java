@@ -4,10 +4,16 @@ import model.Conversation;
 import model.Message;
 import model.User;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
 import java.util.LinkedList;
-
+import java.util.UUID;
 
  public class DataStore  {
    // دي لضافه users 
@@ -39,18 +45,33 @@ for (int index = 0; index < userCount; index++) {
  }
     return null;
 }
+
+// اياجاد مسخدم بال user 
 public User findUser(String Username) {
     if (Username == null) {
-        return null;}
+        return null;
+    }
 for (int index = 0; index < userCount; index++) {
     if (users[index].username().equals(Username)) {
        return users[index];}
 }
-    return null; }
+    return null; 
+}
+// ايجاد ال user بال id
+private User findUserById(String hiddenId) {
+  for (int index = 0; index < userCount; index++) {
+
+if (users[index].hiddenId().equals(hiddenId)) {
+    return users[index];
+    }
+}
+return null;
+}
+
 
 
 // تعرف ال conversetiom 
-private LinkedList<Conversation> conversations = new LinkedList<>(); 
+private final LinkedList<Conversation> conversations = new LinkedList<>(); 
 
 // لو موجود بالمقاربنه بال  pairkey
 
@@ -62,22 +83,53 @@ if (chat.getPairKey().equals(pairKey)) {
 }
   return null ;
 }
-// لو مش موجود نعمل واحده جدلده
-private void addConversation(Conversation chat) {
-    conversations.add(chat);
-}
 
-//داتا بتاععت االمسدجات
+//the contact
+private final Map<String, Set<String>> contacts =new HashMap<>();
+
+
+
+
 
 public Message sendMessage(String fromUsername, String toUsername, String text) {
         User fromUser = findUser(fromUsername);
         User toUser = findUser(toUsername);
+
+
  
 
-if (fromUser == null || toUser == null) {
-    return null;
+// Find or create the conversation.
+String pairKey = Conversation.createPairKey(fromUser.hiddenId(),toUser.hiddenId()
+);
+Conversation chat = findConversation(pairKey);
+// لو مش موجود نعمل واحده جدلده       
+if (chat == null) {
+            chat = new Conversation(pairKey);
+            conversations.add(chat);
         }
 
-return message;
- }
-}
+// تجهيز المسدج
+Message message = new Message(UUID.randomUUID().toString(),fromUser.hiddenId(),toUser.hiddenId(),text,System.currentTimeMillis()
+        );
+        return message ;
+     } 
+    }
+   
+
+  /*
+//داتا بتاععت االمسدجات
+//private Queue<Message> messageQueue = new LinkedList<>();
+//private Deque<Message> undoStack = new ArrayDeque<>();
+
+public Message sendMessage(String fromUsername, String toUsername, String text) {
+        User fromUser = findUser(fromUsername);
+        User toUser = findUser(toUsername);
+  
+        String pairKey = Conversation.createPairKey(
+                fromUser.hiddenId(),
+                toUser.hiddenId()
+        );
+
+
+
+ */
