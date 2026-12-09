@@ -1,135 +1,211 @@
 package Storage;
 
-import model.Conversation;
-import model.Message;
-import model.User;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Set;
-import java.util.LinkedList;
 import java.util.UUID;
+import model.Conversation;
+import model.Message;
+import model.User;
 
- public class DataStore  {
-   // دي لضافه users 
-private User[] users = new User[50];
-private int userCount = 0;
+public class DataStore {
 
-// إضافة عسثق جديد
-public boolean SignUp(User user) {
- if (user == null || userCount >= users.length) {
-     return false;}
- 
-//عدم تكرار ال id او اسم ال user
-for (int index = 0; index < userCount; index++) {
-if (users[index].hiddenId().equals(user.hiddenId()) || users[index].username().equals(user.username()))
-{
-    return false;
-}
-}
-users[userCount] = user;
-userCount = userCount + 1;
-return true;
-}
+    // Dynamic list instead of fixed User[50] , no li,it :)
+    private final List<User> users = new ArrayList<>();
+    private final LinkedList<Conversation> conversations = new LinkedList<>();
+    private final Map<String, Set<String>> contacts = new HashMap<>();
 
-public User login(String username, String password) {
-for (int index = 0; index < userCount; index++) {
-    if (users[index].username().equals(username) && users[index].checkPassword(password)) {
-       return users[index];
-}
- }
-    return null;
-}
+    // Data structures from your commented section (LIFO Undo + FIFO Favorites)
+    private final Deque<Message> undoStack = new ArrayDeque<>();
+    private final Queue<Message> favoriteQueue = new LinkedList<>();
 
-// اياجاد مسخدم بال user 
-public User findUser(String Username) {
-    if (Username == null) {
+    // SIGN UP , simple as it is 
+    public boolean SignUp(User user) {
+        if (user == null) {
+            return false;
+        }
+
+        // Check for duplicate hiddenId, username, or receiverId using a for loop as i mentyioned it on the group
+        for (int i = 0; i < users.size(); i++) {
+            User current = users.get(i);
+            if (current.hiddenId().equals(user.hiddenId())
+                    || current.username().equals(user.username())
+                    || current.receiverId().equals(user.receiverId())) {
+                return false;
+            }
+        }
+
+        users.add(user);
+        return true;
+    }
+
+    // LOGIN 
+    public User login(String username, String password) {
+        if (username == null || password == null) {
+            return null;
+        }
+
+        for (int i = 0; i < users.size(); i++) {
+            User current = users.get(i);
+            if (current.username().equals(username) && current.checkPassword(password)) {
+                return current;
+            }
+        }
         return null;
     }
-for (int index = 0; index < userCount; index++) {
-    if (users[index].username().equals(Username)) {
-       return users[index];}
-}
-    return null; 
-}
-// ايجاد ال user بال id
-private User findUserById(String hiddenId) {
-  for (int index = 0; index < userCount; index++) {
 
-if (users[index].hiddenId().equals(hiddenId)) {
-    return users[index];
+    // FIND USER
+    public User findUser(String username) {
+        if (username == null) {
+            return null;
+        }
+
+        for (int i = 0; i < users.size(); i++) {
+            User current = users.get(i);
+            if (current.username().equals(username)) {
+                return current;
+            }
+        }
+        return null;
     }
-}
-return null;
-}
 
+    public User findUserByReceiverId(String receiverId) { // by reciver id so it keeps its anynoums status
+        if (receiverId == null) {
+            return null;
+        }
 
+        for (int i = 0; i < users.size(); i++) {
+            User current = users.get(i);
+            if (current.receiverId().equals(receiverId)) {
+                return current;
+            }
+        }
+        return null;
+    }
 
-// تعرف ال conversetiom 
-private final LinkedList<Conversation> conversations = new LinkedList<>(); 
+    private User findUserById(String hiddenId) {
+        if (hiddenId == null) {
+            return null;
+        }
 
-// لو موجود بالمقاربنه بال  pairkey
+        for (int i = 0; i < users.size(); i++) {
+            User current = users.get(i);
+            if (current.hiddenId().equals(hiddenId)) {
+                return current;
+            }
+        }
+        return null;
+    }
 
-private Conversation findConversation(String pairKey){
-for (Conversation chat : conversations) {
-if (chat.getPairKey().equals(pairKey)) {
-  return chat;
-} 
-}
-  return null ;
-}
+    // CONVERSATIONS & MESSAGING , pair key here 
+    public Conversation findConversation(String pairKey) {
+        for (Conversation chat : conversations) {
+            if (chat.getPairKey().equals(pairKey)) {
+                return chat;
+            }
+        }
+        return null;
+    }
 
-//the contact
-private final Map<String, Set<String>> contacts =new HashMap<>();
+    // Sends a message using the recipient's public receiverId to keep anonymity
+    public Message sendMessage(String fromUsername, String toReceiverId, String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
 
-
-
-
-
-public Message sendMessage(String fromUsername, String toUsername, String text) {
         User fromUser = findUser(fromUsername);
-        User toUser = findUser(toUsername);
+        User toUser = findUserByReceiverId(toReceiverId);
 
+        // Prevent NullPointerException if sender or receiver is not found , the err also i mentioned
+        if (fromUser == null || toUser == null) {
+            return null;
+        }
 
- 
+        String pairKey = Conversation.createPairKey(fromUser.hiddenId(), toUser.hiddenId());
+        Conversation chat = findConversation(pairKey);
 
-// Find or create the conversation.
-String pairKey = Conversation.createPairKey(fromUser.hiddenId(),toUser.hiddenId()
-);
-Conversation chat = findConversation(pairKey);
-// لو مش موجود نعمل واحده جدلده       
-if (chat == null) {
+        if (chat == null) {
             chat = new Conversation(pairKey);
             conversations.add(chat);
         }
 
-// تجهيز المسدج
-Message message = new Message(UUID.randomUUID().toString(),fromUser.hiddenId(),toUser.hiddenId(),text,System.currentTimeMillis()
-        );
-        return message ;
-     } 
-    }
-   
-
-  /*
-//داتا بتاععت االمسدجات
-//private Queue<Message> messageQueue = new LinkedList<>();
-//private Deque<Message> undoStack = new ArrayDeque<>();
-
-public Message sendMessage(String fromUsername, String toUsername, String text) {
-        User fromUser = findUser(fromUsername);
-        User toUser = findUser(toUsername);
-  
-        String pairKey = Conversation.createPairKey(
+        Message message = new Message(
+                UUID.randomUUID().toString(),
                 fromUser.hiddenId(),
-                toUser.hiddenId()
+                toUser.hiddenId(),
+                text,
+                System.currentTimeMillis()
         );
 
+        // Save the message inside the conversation AND push to undoStack
+        chat.addMessage(message);
+        undoStack.push(message);
 
+        return message;
+    }
 
- */
+    // UNDO LAST MESSAGE , deque lifo
+    public boolean undoLastMessage() {
+        if (undoStack.isEmpty()) {
+            return false;
+        }
+
+        Message lastMessage = undoStack.pop();
+        String pairKey = Conversation.createPairKey(
+                lastMessage.senderHiddenId(),
+                lastMessage.receiverHiddenId()
+        );
+
+        Conversation chat = findConversation(pairKey);
+        if (chat != null) {
+            return chat.removeMessage(lastMessage.messageId());
+        }
+        return false;
+    }
+
+    // CONTACTS , الي قولتيلي عليها  , لو مش فاهمها قوليلي بس هي سهلو عموما
+    public boolean addContact(String ownerHiddenId, String contactReceiverId) {
+        if (findUserById(ownerHiddenId) == null || findUserByReceiverId(contactReceiverId) == null) {
+            return false;
+        }
+
+        Set<String> userContacts = contacts.get(ownerHiddenId);
+        if (userContacts == null) {
+            userContacts = new HashSet<>();
+            contacts.put(ownerHiddenId, userContacts);
+        }
+
+        return userContacts.add(contactReceiverId);
+    }
+
+    public Set<String> getContacts(String ownerHiddenId) {
+        Set<String> userContacts = contacts.get(ownerHiddenId);
+        if (userContacts == null) {
+            return new HashSet<>();
+        }
+        return userContacts;
+    }
+
+    // FAVORITES fifo Queue
+    public boolean addFavorite(Message message) {
+        if (message == null) {
+            return false;
+        }
+        return favoriteQueue.offer(message);
+    }
+
+    public Message getNextFavorite() {
+        if (favoriteQueue.isEmpty()) {
+            return null;
+        }
+        return favoriteQueue.poll();
+    }
+}
