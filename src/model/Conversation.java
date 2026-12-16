@@ -1,3 +1,8 @@
+// So in the first , this is called Three tier architecture... but what does that mean ?
+// This means for example here i made a model , servicce and storage or some called data t give each folder its job separetly 
+// and we can merge the code together after we done each layer , also very good to use for teams so each one can work freely 
+
+// so first for the model folder it simply act like a box whenever a certain layer want to use a certain data it takes from that box (folder)
 package model;
 
 import java.util.ArrayList;

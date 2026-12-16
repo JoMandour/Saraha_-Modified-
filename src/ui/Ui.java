@@ -13,10 +13,10 @@ public class Ui {
     private static final int LEFT_W = 24;
     private static final int RIGHT_W = 69;
     private static final int VIEW_ROWS = 16;
-
-    private static final String RESET = "\u001B[0m";
-    private static final String BOLD = "\u001B[1m";
-    private static final String TEAL = "\u001B[38;2;45;212;191m";
+// those are ANSI escape sequence constants , you can say colors :) , they may not shown correctly in some terminals 
+    private static final String RESET = "\u001B[0m"; // RESET restores normal text formatting
+    private static final String BOLD = "\u001B[1m"; // makes text bold
+    private static final String TEAL = "\u001B[38;2;45;212;191m";// foreground color
     private static final String BLUE = "\u001B[38;2;56;189;248m";
     private static final String TEXT = "\u001B[38;2;248;250;252m";
     private static final String MUTED = "\u001B[38;2;148;163;184m";
@@ -24,29 +24,33 @@ public class Ui {
     private static final String BORDER = "\u001B[38;2;51;65;85m";
     private static final String CORAL = "\u001B[38;2;248;113;113m";
     private static final String GREEN = "\u001B[38;2;52;211;153m";
-    private static final String BG_ACTIVE = "\u001B[48;2;23;37;84m";
+    private static final String BG_ACTIVE = "\u001B[48;2;23;37;84m"; // active background colors
 
-    private enum Tab { INBOX, SEND, CONTACTS, FAVORITES }
+    private enum Tab { INBOX, SEND, CONTACTS, FAVORITES }// enum is fixed data const and at this case its those four 
+    // why i did not use int ???????????? , i searched stackoverflow /*
+    // mostly they said a confusing code would appear , most importantely it can take any values i tried it once and the whole code become
+    // more weird than this  */
 
     private final DataStore store;
     private final FileStorage fileStorage;
     private final AuthService authService;
     private final MessagingService messagingService;
     private final SocialService socialService;
-    private final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);
+    private final Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8);/*i used old out and input methods simply
+    because i saw some refrence like vim uses them and another java librariies used this too */
     private final PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-    private final SimpleDateFormat timeFmt = new SimpleDateFormat("MMM d HH:mm", Locale.ENGLISH);
-
+    private final SimpleDateFormat timeFmt = new SimpleDateFormat("MMM d HH:mm", Locale.ENGLISH);// habiba suggestion
+// those are instance fields that stores the current TUI state and the default return is 0 or false and this is decided whether if they initallized or not 
     private User currentUser;
-    private Tab activeTab = Tab.INBOX;
+    private Tab activeTab = Tab.INBOX;// this means thats active tab starts with this , the (enum) the default 
     private boolean revealId;
     private int page;
     private boolean contactsSorted;
     private String statusText = "";
     private boolean statusError;
     private boolean altScreenActive;
-
-    public Ui(DataStore store, FileStorage fileStorage, AuthService authService,
+/*these are a tricky one , those are the dependincies , not MODEL thats it nothing more  */
+    public Ui(DataStore store, FileStorage fileStorage, AuthService authService,// a consturcutor for ui , nothing intresting here 
               MessagingService messagingService, SocialService socialService) {
         this.store = store;
         this.fileStorage = fileStorage;
@@ -55,7 +59,7 @@ public class Ui {
         this.socialService = socialService;
     }
 
-    public void start() {
+    public void start() { // start , seriously ? the main lifecycle that do a job 
         Thread hook = new Thread(() -> setAltScreen(false));
         Runtime.getRuntime().addShutdownHook(hook);
         setAltScreen(true);
@@ -63,7 +67,9 @@ public class Ui {
         try {
             boolean running = true;
             while (running) {
-                running = (currentUser == null) ? runAuthScreen() : runDashboardScreen();
+                running = (currentUser == null) ? runAuthScreen() : runDashboardScreen();/*Terniary operation broooo
+                so what it does ? no user looged in ? display the login , looged in ? display the dashboard , stops 
+                if returns false and these runAuth bla bla bla are in the code below so this code is written from diffrent parts */
             }
             saveSafely();
             normalExit = true;
@@ -79,6 +85,15 @@ public class Ui {
     }
 
     // AUTH SCREEN
+
+   // from here everything is in a private class , for my knowldge i saw people made it private beacuase they are a lot 
+   // a numerous lines of code ach with switch statments and cases , so private at this case is very convincving 
+
+   // each class do a job and all of them together make the whole TUI 
+
+   // each one nealy have the same idea , loops that do a function and IO streams , they are overwhelming and sometimes magic happes 
+   // but genrally they are understandable , and do not forget to ask for a better to do this because the docs and tutorials and even ai 
+   // somehow are not covering this that much , all of this is inspierd from VIM and another terminal apps, docs and youtube videos before the ice age 
 
     private boolean runAuthScreen() {
         renderAuthScreen();
@@ -120,14 +135,16 @@ public class Ui {
     }
 
     private void renderAuthScreen() {
-        StringBuilder sb = new StringBuilder(2048);
+        StringBuilder sb = new StringBuilder(2048);/*HOnestly i enjoyed learning this , this is a string builder , intialized 
+        pretty like input in a way , this is very useful in TUI programms as its accepts data from anytype , it have methods append and insert 
+        append add these chars at the end and insert ad them at specfic point  */
         sb.append("\u001B[H\u001B[2J").append(hline('+', '-', '+', WIDTH - 2)).append('\n');
         sb.append(fullLine(" " + color(BOLD + TEAL, "* SARAHA MODIFIED"))).append('\n');
-        sb.append(hline('+', '-', '+', WIDTH - 2)).append('\n');
+        sb.append(hline('+', '-', '+', WIDTH - 2)).append('\n'); // creates a border line 
         sb.append(fullLine("")).append('\n');
         sb.append(fullLine(center(color(TEAL, "+----------------------------------------------+"), WIDTH - 2))).append('\n');
-        sb.append(fullLine(center(color(TEAL, "| ") + padVisible(color(BOLD + TEXT, "[1] Sign In"), 44) + color(TEAL, " |"), WIDTH - 2))).append('\n');
-        sb.append(fullLine(center(color(TEAL, "| ") + padVisible(color(BOLD + TEXT, "[2] Sign Up"), 44) + color(TEAL, " |"), WIDTH - 2))).append('\n');
+        sb.append(fullLine(center(color(TEAL, "| ") + padVisible(color(BOLD + TEXT, "[1] Sign In"), 44) + color(TEAL, " |"), WIDTH - 2))).append('\n'); //expands content across the configured width
+        sb.append(fullLine(center(color(TEAL, "| ") + padVisible(color(BOLD + TEXT, "[2] Sign Up"), 44) + color(TEAL, " |"), WIDTH - 2))).append('\n');// padVisibile adds spaces to keep the menu items alligned 
         sb.append(fullLine(center(color(TEAL, "| ") + padVisible(color(CORAL, "[0] Exit"), 44) + color(TEAL, " |"), WIDTH - 2))).append('\n');
         sb.append(fullLine(center(color(TEAL, "+----------------------------------------------+"), WIDTH - 2))).append('\n');
         sb.append(fullLine("")).append('\n');
@@ -331,7 +348,11 @@ public class Ui {
     }
 
     // RENDERING
-
+// think of render methods like that :
+//model & service data -> string builder -> terminal output so that renders means convert current state into displayed one 
+// so if say when i am playing for example Counter strike or LOL "the game is rendering"
+// this means its doing the job of converting the current state into displayed console output or text in my case :)
+// this one was oddly satisfying to made and learn :)
     private void renderDashboard(
             List<Message> inbox, List<Message> sent, List<User> contacts, List<Message> favorites
     ) {
@@ -370,7 +391,7 @@ public class Ui {
 
     private List<String> buildLeftRail(int inboxN, int sentN, int contactsN, int favN) {
         return List.of(
-                color(DIM, " Catch me if you can !"),
+                color(DIM, " Catch me if you can !"),// i decided to put that cause what we made makes everone question itself , who the heck i am talking wiht ?
                 navItem(Tab.INBOX, "1", "Inbox", inboxN),
                 navItem(Tab.SEND, "2", "Send & Stack", sentN),
                 navItem(Tab.CONTACTS, "3", "Receiver IDs", contactsN),
@@ -414,7 +435,7 @@ public class Ui {
         return rows;
     }
 
-    private List<String> buildSendStackPane(List<Message> sent) {
+    private List<String> buildSendStackPane(List<Message> sent) { // used a record here from the record file i made (conversition)
         List<String> rows = initPane("SEND & SENT STACK (LIFO)", "");
         if (sent.isEmpty()) return emptyPane(rows, "No sent messages.");
         int limit = Math.min(sent.size(), 6);
@@ -588,7 +609,7 @@ public class Ui {
         return (max <= 3 || s.length() <= max) ? s : s.substring(0, max - 3) + "...";
     }
 
-    private static List<String> wrapText(String text, int maxW) {
+    private static List<String> wrapText(String text, int maxW) {// this guy is a hell on earth 
         List<String> lines = new ArrayList<>();
         if (text == null || text.isEmpty()) { lines.add(""); return lines; }
         for (String paragraph : text.replace("\r", "").split("\n", -1)) {

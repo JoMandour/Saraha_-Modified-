@@ -20,7 +20,7 @@ public class SocialService {
 
     public SocialService(DataStore store) {
         this.store = store;
-    } // See ? the whole arcticture is reapting but everyone serves a certain goal , 
+    } // See ? the whole arcticture is reapting but ever file serves a certain goal 
 
     //CONTACTS (HashSet
 
@@ -131,7 +131,7 @@ public class SocialService {
                 return false;
             }
         }
-        return favorites.offer(message);
+        return favorites.offer(message);//  offer insert specifeid elemnt in the queue and in that case its the message 
     }
 
     // Removes and returns the oldest favorited message (FIFO)
@@ -144,7 +144,7 @@ public class SocialService {
 
     public Queue<Message> getAllFavorites(String userHiddenId) {
         if (userHiddenId == null) {
-            return new ArrayDeque<>();
+            return new ArrayDeque<>();// this is one is returniing safely 
         }
         return new ArrayDeque<>(store.getFavoritesQueue(userHiddenId));
     }
