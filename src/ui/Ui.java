@@ -41,6 +41,7 @@ public class Ui {
     private Tab activeTab = Tab.INBOX;
     private boolean revealId;
     private int page;
+    private boolean contactsSorted;
     private String statusText = "";
     private boolean statusError;
     private boolean altScreenActive;
@@ -142,7 +143,9 @@ public class Ui {
     private boolean runDashboardScreen() {
         List<Message> inbox = messagingService.getReceivedInbox(currentUser.hiddenId());
         List<Message> sent = messagingService.getSentMessages(currentUser.hiddenId());
-        List<User> contacts = socialService.getSavedContacts(currentUser.hiddenId());
+        List<User> contacts = contactsSorted
+                ? socialService.getContactsSortedByMessageCount(currentUser.hiddenId())
+                : socialService.getSavedContacts(currentUser.hiddenId());
         List<Message> favorites = new ArrayList<>(socialService.getAllFavorites(currentUser.hiddenId()));
 
         renderDashboard(inbox, sent, contacts, favorites);
@@ -191,18 +194,31 @@ public class Ui {
                 if ("s".equals(cmd)) handleSendMessage(arg);
                 else setStatus("Invalid command.", true);
             }
-            case CONTACTS -> {
-                if ("a".equals(cmd)) handleAddContact(arg);
-                else if ("d".equals(cmd)) handleRemoveContact(contacts, arg);
-                else if ("m".equals(cmd)) handleMessageContact(contacts, arg);
-                else setStatus("Invalid command.", true);
-            }
+            case CONTACTS -> handleContactsMenu(cmd, arg, contacts);
             case FAVORITES -> {
                 if ("p".equals(cmd)) handlePollFavorite();
                 else if ("v".equals(cmd)) handleViewMessage(favorites, arg);
                 else setStatus("Invalid command.", true);
             }
         }
+    }
+
+    private void handleContactsMenu(String cmd, String arg, List<User> contacts) {
+        if ("a".equals(cmd)) handleAddContact(arg);
+        else if ("d".equals(cmd)) handleRemoveContact(contacts, arg);
+        else if ("m".equals(cmd)) handleMessageContact(contacts, arg);
+        else if ("f".equals(cmd)) {
+            String key = arg.isEmpty() ? readLine(color(BLUE, "  Search (name/ID): ")) : arg;
+            if (key == null || key.isEmpty()) return;
+            User found = socialService.searchContact(currentUser.hiddenId(), key);
+            setStatus(found != null
+                    ? "Found: " + found.receiverId() + " (" + messagingService.countMessagesWith(currentUser.hiddenId(), found.hiddenId()) + " msgs)"
+                    : "Not found.", found == null);
+        } else if ("s".equals(cmd)) {
+            contactsSorted = !contactsSorted;
+            page = 0;
+            setStatus(contactsSorted ? "Sorted by message count." : "Default order.", false);
+        } else setStatus("Invalid command.", true);
     }
 
     private void switchTab(Tab tab) {
@@ -413,7 +429,7 @@ public class Ui {
     }
 
     private List<String> buildContactsPane(List<User> contacts) {
-        List<String> rows = initPane("SAVED RECEIVER IDs", "");
+        List<String> rows = initPane("SAVED RECEIVER IDs", contactsSorted ? "Sorted by msgs" : "");
         if (contacts.isEmpty()) return emptyPane(rows, "No saved IDs.");
         int perPage = 24;
         int totalPages = Math.max(1, (contacts.size() + perPage - 1) / perPage);
@@ -469,7 +485,7 @@ public class Ui {
         String tabKeys = switch (activeTab) {
             case INBOX -> "[r #] Reply  [f #] Favorite  [v #] View  [n/b] Page";
             case SEND -> "[s] Compose & Send  [u] Undo Last Sent";
-            case CONTACTS -> "[a id] Save  [m #] Message  [d #|id] Remove";
+            case CONTACTS -> "[a] Save  [m #] Msg  [d #] Del  [f] Search  [s] Sort";
             case FAVORITES -> "[p] Poll Oldest (FIFO)  [v #] View";
         };
         return color(MUTED, tabKeys + "   |   [1-4] Tab  [i] ID  [0] Logout");
@@ -516,7 +532,7 @@ public class Ui {
         altScreenActive = on;
     }
 
-    private void clearSessionState() { currentUser = null; revealId = false; activeTab = Tab.INBOX; page = 0; }
+    private void clearSessionState() { currentUser = null; revealId = false; activeTab = Tab.INBOX; page = 0; contactsSorted = false; }
     private void setStatus(String text, boolean error) { this.statusText = text; this.statusError = error; }
 
     private void saveSafely() {
